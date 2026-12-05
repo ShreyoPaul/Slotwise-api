@@ -10,6 +10,7 @@ import com.slotwise.entity.Provider;
 import com.slotwise.exception.ResourceNotFoundException;
 import com.slotwise.repository.AppointmentRepository;
 import com.slotwise.repository.ProviderRepository;
+import jakarta.persistence.EntityManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -22,6 +23,7 @@ import java.util.Optional;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -32,6 +34,9 @@ class AppointmentServiceImplTest {
 
     @Mock
     private ProviderRepository providerRepository;
+
+    @Mock
+    private EntityManager entityManager;
 
     @InjectMocks
     private AppointmentServiceImpl appointmentService;
@@ -64,7 +69,7 @@ class AppointmentServiceImplTest {
         request.setStartTime(startTime);
         request.setEndTime(endTime);
 
-        when(providerRepository.findById(1L))
+        when(providerRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(provider));
 
         when(appointmentRepository
@@ -93,7 +98,7 @@ class AppointmentServiceImplTest {
         assertEquals(endTime, response.getEndTime());
         assertEquals(AppointmentStatus.BOOKED, response.getStatus());
 
-        verify(providerRepository).findById(1L);
+        verify(providerRepository).findByIdWithLock(1L);
         verify(appointmentRepository).save(any(Appointment.class));
 
     }
@@ -113,7 +118,7 @@ class AppointmentServiceImplTest {
         request.setStartTime(startTime);
         request.setEndTime(endTime);
 
-        when(providerRepository.findById(1L))
+        when(providerRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(provider));
 
         when(appointmentRepository
@@ -142,7 +147,7 @@ class AppointmentServiceImplTest {
         request.setStartTime(LocalDateTime.now().plusDays(1));
         request.setEndTime(LocalDateTime.now().plusDays(1).plusMinutes(30));
 
-        when(providerRepository.findById(99L))
+        when(providerRepository.findByIdWithLock(99L))
                 .thenReturn(Optional.empty());
 
         assertThrows(
@@ -176,7 +181,7 @@ class AppointmentServiceImplTest {
         request.setStartTime(startTime);
         request.setEndTime(endTime);
 
-        when(providerRepository.findById(1L))
+        when(providerRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(provider));
 
         assertThrows(
@@ -215,6 +220,9 @@ class AppointmentServiceImplTest {
         when(appointmentRepository.findById(1L))
                 .thenReturn(Optional.of(appointment));
 
+        when(providerRepository.findByIdWithLock(1L))
+                .thenReturn(Optional.of(provider));
+
         when(appointmentRepository.save(any(Appointment.class)))
                 .thenAnswer(invocation -> invocation.getArgument(0));
 
@@ -230,6 +238,7 @@ class AppointmentServiceImplTest {
     @Test
     void shouldThrowExceptionWhenCancellingAlreadyCancelledAppointment() {
         Provider provider = mock(Provider.class);
+        when(provider.getId()).thenReturn(1L);
 
         LocalDateTime startTime = LocalDateTime.now().plusDays(1);
         LocalDateTime endTime = startTime.plusMinutes(30);
@@ -246,6 +255,9 @@ class AppointmentServiceImplTest {
 
         when(appointmentRepository.findById(1L))
                 .thenReturn(Optional.of(appointment));
+
+        when(providerRepository.findByIdWithLock(1L))
+                .thenReturn(Optional.of(provider));
 
         assertThrows(
                 IllegalStateException.class,
@@ -283,6 +295,9 @@ class AppointmentServiceImplTest {
 
         when(appointmentRepository.findById(1L))
                 .thenReturn(Optional.of(appointment));
+
+        when(providerRepository.findByIdWithLock(1L))
+                .thenReturn(Optional.of(provider));
 
         when(appointmentRepository
                 .existsByProvider_IdAndStatusAndIdNotAndStartTimeBeforeAndEndTimeAfter(
@@ -337,6 +352,9 @@ class AppointmentServiceImplTest {
         when(appointmentRepository.findById(1L))
                 .thenReturn(Optional.of(appointment));
 
+        when(providerRepository.findByIdWithLock(1L))
+                .thenReturn(Optional.of(provider));
+
         when(appointmentRepository
                 .existsByProvider_IdAndStatusAndIdNotAndStartTimeBeforeAndEndTimeAfter(
                         1L,
@@ -384,6 +402,9 @@ class AppointmentServiceImplTest {
 
         when(appointmentRepository.findById(1L))
                 .thenReturn(Optional.of(appointment));
+
+        when(providerRepository.findByIdWithLock(1L))
+                .thenReturn(Optional.of(provider));
 
         assertThrows(
                 IllegalArgumentException.class,
@@ -441,8 +462,12 @@ class AppointmentServiceImplTest {
         request.setStartTime(newStart);
         request.setEndTime(newEnd);
 
-        when(providerRepository.findById(1L))
+//        when(providerRepository.findById(1L))
+//                .thenReturn(Optional.of(provider));
+
+        when(providerRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(provider));
+
 
         when(appointmentRepository
                 .existsByProvider_IdAndStatusAndStartTimeBeforeAndEndTimeAfter(
@@ -484,7 +509,7 @@ class AppointmentServiceImplTest {
         request.setStartTime(existingStart.minusMinutes(30));
         request.setEndTime(existingStart);
 
-        when(providerRepository.findById(1L))
+        when(providerRepository.findByIdWithLock(1L))
                 .thenReturn(Optional.of(provider));
 
         when(appointmentRepository
@@ -537,6 +562,9 @@ class AppointmentServiceImplTest {
 
         when(appointmentRepository.findById(25L))
                 .thenReturn(Optional.of(appointment));
+
+        when(providerRepository.findByIdWithLock(1L))
+                .thenReturn(Optional.of(provider));
 
         when(appointmentRepository
                 .existsByProvider_IdAndStatusAndIdNotAndStartTimeBeforeAndEndTimeAfter(

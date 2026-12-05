@@ -3,13 +3,14 @@ package com.slotwise.integration;
 import com.slotwise.entity.Appointment;
 import com.slotwise.entity.AppointmentStatus;
 import com.slotwise.entity.Provider;
+
+import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
-import org.springframework.transaction.annotation.Transactional;
 import org.springframework.http.MediaType;
 
 import com.slotwise.repository.AppointmentRepository;
@@ -27,7 +28,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 @SpringBootTest 
 @AutoConfigureMockMvc 
 @ActiveProfiles ("test")
-@Transactional
 class AppointmentIntegrationTest {
 
     @Autowired
@@ -38,6 +38,13 @@ class AppointmentIntegrationTest {
 
     @Autowired
     private ProviderRepository providerRepository;
+
+    @BeforeEach
+    void setUp() {
+        appointmentRepository.deleteAll();
+        providerRepository.deleteAll();
+    }
+
 
     @Test
     void shouldCreateAppointmentThroughApi() throws Exception {
@@ -246,7 +253,29 @@ class AppointmentIntegrationTest {
         assertEquals(0, appointmentRepository.count());
     }
 
+    @Test
+    void shouldRejectCancellingAlreadyCancelledAppointment() throws Exception {
+        Provider provider = createProvider();
 
+        LocalDateTime start = LocalDateTime.now().plusDays(3);
+        Appointment appointment = createAppointment(
+                provider, start, start.plusHours(1));
+
+        mockMvc.perform(patch(
+                        "/api/appointments/{id}/cancel", appointment.getId()))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(patch(
+                        "/api/appointments/{id}/cancel", appointment.getId()))
+                .andExpect(status().isBadRequest());
+
+        assertEquals(
+                AppointmentStatus.CANCELLED,
+                appointmentRepository.findById(appointment.getId())
+                        .orElseThrow()
+                        .getStatus()
+        );
+    }
 
 
 
